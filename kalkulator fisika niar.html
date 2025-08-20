@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Fisika Akurat</title>
+  <style>
+    :root{
+      --bg: #0f172a; /* slate-900 */
+      --card: #111827; /* gray-900 */
+      --muted: #94a3b8; /* slate-400 */
+      --text: #e5e7eb; /* gray-200 */
+      --brand: #22c55e; /* green-500 */
+      --brand-2: #60a5fa; /* blue-400 */
+      --warn: #f59e0b; /* amber-500 */
+      --danger: #ef4444; /* red-500 */
+      --ok: #10b981; /* emerald-500 */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% -10%, #1f2937 0%, var(--bg) 50%),
+                  radial-gradient(1000px 600px at 110% 10%, #1e293b 0%, var(--bg) 40%),
+                  var(--bg);
+      color: var(--text);
+      display:flex; align-items:start; justify-content:center; padding: 18px;
+    }
+    .app{width: min(980px, 100%);}
+    .header{
+      display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px;
+    }
+    .brand{display:flex; align-items:center; gap:10px}
+    .brand .logo{
+      width:42px; height:42px; border-radius:12px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); display:grid; place-items:center; font-weight:700; color:#0b1020; box-shadow:0 6px 20px #22c55e33;
+    }
+    h1{font-size: clamp(20px, 3.2vw, 28px); margin:0}
+    .sub{color: var(--muted); font-size: 13px}
+
+    .tabs{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 18px}
+    .tab{border:1px solid #1f2937; background:#0b1220; color:#cbd5e1; padding:10px 12px; border-radius:12px; cursor:pointer; transition: .2s; font-size: 14px}
+    .tab:hover{border-color:#334155}
+    .tab.active{background: linear-gradient(135deg, #0b1220, #0e172a); border-color:#334155; box-shadow: inset 0 0 0 1px #1f2937, 0 6px 18px #0005}
+
+    .grid{display:grid; grid-template-columns: 1fr; gap:12px}
+    @media(min-width: 820px){ .grid{grid-template-columns: repeat(2, 1fr);} }
+
+    .card{background: #0b1220; border:1px solid #1f2937; border-radius:16px; padding:16px; box-shadow: 0 8px 24px #0006}
+    .card h3{margin:0 0 8px; font-size:18px}
+    .card p.hint{margin:0 0 12px; color: var(--muted); font-size:13px}
+
+    .row{display:grid; grid-template-columns: 1fr 120px; gap:10px; margin:8px 0}
+    .row-3{display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px; margin:8px 0}
+    .row-2{display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin:8px 0}
+
+    label{font-size: 13px; color:#cbd5e1}
+    input, select{width:100%; padding:10px 12px; border-radius:12px; border:1px solid #233046; background:#0c1627; color:#e5e7eb; outline:none}
+    input:focus, select:focus{border-color:#334155; box-shadow:0 0 0 2px #33415566}
+
+    .btn{padding:10px 14px; border-radius:12px; border:1px solid #1f2937; background:#111827; color:#e5e7eb; cursor:pointer}
+    .btn.primary{background: linear-gradient(135deg, var(--brand), var(--brand-2)); color:#0b1020; border: none; font-weight:700}
+    .btn.ghost{background:#0b1220}
+    .btn.block{width:100%}
+
+    .out{margin-top:10px; background:#0a1322; border:1px solid #1e293b; border-radius:12px; padding:10px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; color:#d1fae5}
+    .unit{color:#93c5fd}
+    .small{font-size: 12px; color: var(--muted)}
+    .footer{margin-top:18px; color:var(--muted); font-size:12px}
+
+    .pill{display:inline-block; font-size:12px; padding:3px 8px; border-radius:9999px; background:#0f1a30; border:1px solid #1f2b44; color:#93c5fd}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">Fx</div>
+        <div>
+          <h1>Kalkulator Fisika Akurat</h1>
+          <div class="sub">Presisi SI • Mobile-friendly • Tidak perlu internet</div>
+        </div>
+      </div>
+      <div class="pill" id="constPill">g=9.80665 m/s² • R=8.314462618 • k=8.98755179e9</div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="grid" id="cards"></div>
+
+    <div class="footer">
+      Catatan akurasi: menggunakan konstanta SI standar (g=9.80665 m/s², R=8.314462618 J·mol⁻¹·K⁻¹, k=8.9875517923×10⁹ N·m²·C⁻²). Sudut dalam derajat. Gunakan notasi ilmiah (mis. 3.2e-6).
+    </div>
+  </div>
+
+  <script>
+    // ====== Util umum ======
+    const CONST = Object.freeze({
+      g: 9.80665,
+      R: 8.314462618,
+      k: 8.9875517923e9,
+      G: 6.67430e-11,
+      c: 299792458
+    });
+
+    const toNum = (v) => {
+      if (v === '' || v === null || v === undefined) return null;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : null;
+    };
+    const deg2rad = d => d * Math.PI / 180;
+    const fmt = (x) => {
+      if (x === null || x === undefined || Number.isNaN(x)) return '—';
+      const abs = Math.abs(x);
+      if (abs !== 0 && (abs < 1e-3 || abs >= 1e5)) return x.toExponential(6);
+      return x.toLocaleString('id-ID', {maximumFractionDigits: 10});
+    };
+
+    function makeRow(labelText, id, unit=''){
+      const wrap = document.createElement('div'); wrap.className = 'row';
+      const left = document.createElement('div');
+      const right = document.createElement('div');
+      const label = document.createElement('label'); label.htmlFor = id; label.textContent = labelText;
+      const input = document.createElement('input'); input.id = id; input.placeholder = unit ? unit : '';
+      const unitBox = document.createElement('div'); unitBox.className = 'out small'; unitBox.textContent = unit || '';
+      left.append(label, input); right.append(unitBox); wrap.append(left, right); return {wrap, input};
+    }
+
+    function outBox(){
+      const d = document.createElement('div'); d.className = 'out'; return d;
+    }
+
+    function btn(text, cls='btn primary block'){
+      const b = document.createElement('button'); b.className = cls; b.textContent = text; return b;
+    }
+
+    function card(title, hint){
+      const c = document.createElement('div'); c.className = 'card';
+      const h3 = document.createElement('h3'); h3.textContent = title;
+      const p = document.createElement('p'); p.className = 'hint'; p.textContent = hint || '';
+      c.append(h3, p); return c;
+    }
+
+    // ====== Definisi kalkulator ======
+    const CALCS = [
+      {
+        key:'kinematics', name:'Kinematika (GLBB)', hint:'Rumus: v = u + a t; s = u t + 1/2 a t²; v² = u² + 2 a s. Isi 3 variabel, 1 kosong untuk dihitung.',
+        build(el){
+          const u = makeRow('Kecepatan awal (u)','u','m/s');
+          const v = makeRow('Kecepatan akhir (v)','v','m/s');
+          const a = makeRow('Percepatan (a)','a','m/s²');
+          const t = makeRow('Waktu (t)','t','s');
+          const s = makeRow('Perpindahan (s)','s','m');
+          const go = btn('Hitung variabel kosong');
+          const out = outBox();
+          go.onclick = () => {
+            const U=toNum(u.input.value), V=toNum(v.input.value), A=toNum(a.input.value), T=toNum(t.input.value), S=toNum(s.input.value);
+            let known = [U,V,A,T,S].filter(x=>x!==null).length;
+            if (known < 3){ out.textContent = 'Isi minimal 3 variabel.'; return; }
+            // Coba selesaikan berdasarkan kombinasi
+            let changed=false;
+            function setIfNull(inp, val){ if (toNum(inp.value)===null && Number.isFinite(val)){ inp.value = String(val); changed=true; } }
+            // 1) v = u + a t
+            if (V===null && U!==null && A!==null && T!==null) setIfNull(v.input, U + A*T);
+            else if (U===null && V!==null && A!==null && T!==null) setIfNull(u.input, V - A*T);
+            else if (A===null && V!==null && U!==null && T!==null) setIfNull(a.input, (V-U)/T);
+            else if (T===null && V!==null && U!==null && A!==null) setIfNull(t.input, (V-U)/A);
+            // 2) s = u t + 1/2 a t^2
+            const _U=toNum(u.input.value), _A=toNum(a.input.value), _T=toNum(t.input.value), _S=toNum(s.input.value);
+            if (_S===null && _U!==null && _T!==null && _A!==null) setIfNull(s.input, _U*_T + 0.5*_A*_T*_T);
+            else if (_U===null && _S!==null && _T!==null && _A!==null) setIfNull(u.input, (_S - 0.5*_A*_T*_T)/_T);
+            else if (_A===null && _S!==null && _U!==null && _T!==null) setIfNull(a.input, 2*(_S - _U*_T)/(_T*_T));
+            else if (_T===null && _S!==null && _U!==null && _A!==null){
+              // Kuadrat: 0.5 A T^2 + U T - S = 0
+              const A2 = 0.5*_A, B=_U, C=-_S; const D=B*B - 4*A2*C; if (D>=0){
+                const T1 = (-B + Math.sqrt(D)) / (2*A2);
+                const T2 = (-B - Math.sqrt(D)) / (2*A2);
+                const sol = [T1,T2].filter(x=>x>=0)[0]; if (sol!==undefined) setIfNull(t.input, sol);
+              }
+            }
+            // 3) v^2 = u^2 + 2 a s
+            const U2=toNum(u.input.value), A2v=toNum(a.input.value), S2=toNum(s.input.value), V2=toNum(v.input.value);
+            if (V2===null && U2!==null && A2v!==null && S2!==null) setIfNull(v.input, Math.sign(U2)*Math.sqrt(Math.max(0, U2*U2 + 2*A2v*S2)));
+            else if (U2===null && V2!==null && A2v!==null && S2!==null){
+              const val = V2*V2 - 2*A2v*S2; setIfNull(u.input, Math.sign(V2)*Math.sqrt(Math.max(0, val)));
+            }
+            out.innerHTML = '<div class="small">Hasil diisikan pada kolom yang kosong. Pastikan tanda (+/−) sesuai konteks.</div>';
+            if(!changed) out.innerHTML += '<div class="small">Tidak ada variabel yang bisa dipecahkan dari kombinasi input saat ini.</div>';
+          };
+          el.append(u.wrap, v.wrap, a.wrap, t.wrap, s.wrap, go, out);
+        }
+      },
+      {
+        key:'projectile', name:'Gerak Proyektil', hint:'Tanpa hambatan udara, dari tanah ke tanah.',
+        build(el){
+          const v0 = makeRow('Kecepatan awal','v0','m/s');
+          const ang = makeRow('Sudut elevasi','theta','°');
+          const go = btn('Hitung (t, Hmaks, Jarak)');
+          const out = outBox();
+          go.onclick = () => {
+            const v=toNum(v0.input.value), th=toNum(ang.input.value);
+            if (v===null || th===null){ out.textContent='Isi v0 dan sudut.'; return; }
+            const s = Math.sin(deg2rad(th)), c = Math.cos(deg2rad(th));
+            const tof = 2*v*s/CONST.g;
+            const hmax = v*v*s*s/(2*CONST.g);
+            const range = v*v*s*2*c/CONST.g;
+            out.innerHTML = `
+              Waktu terbang ≈ <b>${fmt(tof)}</b> <span class="unit">s</span><br/>
+              Tinggi maksimum ≈ <b>${fmt(hmax)}</b> <span class="unit">m</span><br/>
+              Jangkauan ≈ <b>${fmt(range)}</b> <span class="unit">m</span>`;
+          };
+          el.append(v0.wrap, ang.wrap, go, out);
+        }
+      },
+      {
+        key:'newton', name:'Hukum II Newton', hint:'F = m a. Biarkan salah satu kosong untuk dihitung.',
+        build(el){
+          const F = makeRow('Gaya (F)','F','N');
+          const m = makeRow('Massa (m)','m','kg');
+          const a = makeRow('Percepatan (a)','a2','m/s²');
+          const go = btn('Hitung variabel kosong');
+          const out = outBox();
+          go.onclick = () => {
+            const _F=toNum(F.input.value), _m=toNum(m.input.value), _a=toNum(a.input.value);
+            if (_F===null && _m!==null && _a!==null) F.input.value = _m*_a;
+            else if (_m===null && _F!==null && _a!==null) m.input.value = _F/_a;
+            else if (_a===null && _F!==null && _m!==null) a.input.value = _F/_m;
+            out.textContent = 'Selesai. Cek kolom yang kosong.';
+          };
+          el.append(F.wrap, m.wrap, a.wrap, go, out);
+        }
+      },
+      {
+        key:'work', name:'Usaha & Daya', hint:'W = F d cosθ, P = W/t',
+        build(el){
+          const F = makeRow('Gaya (F)','W_F','N');
+          const d = makeRow('Jarak (d)','W_d','m');
+          const th = makeRow('Sudut (θ)','W_th','°');
+          const t = makeRow('Waktu (t)','W_t','s');
+          const go = btn('Hitung W & P');
+          const out = outBox();
+          go.onclick = () => {
+            const _F=toNum(F.input.value), _d=toNum(d.input.value), _th=toNum(th.input.value), _t=toNum(t.input.value);
+            if (_F===null||_d===null||_th===null){ out.textContent='Isi F, d, θ.'; return; }
+            const W = _F*_d*Math.cos(deg2rad(_th));
+            let txt = `Usaha W ≈ <b>${fmt(W)}</b> <span class="unit">J</span>`;
+            if (_t!==null){ const P=W/_t; txt += `<br/>Daya P ≈ <b>${fmt(P)}</b> <span class="unit">W</span>`; }
+            out.innerHTML = txt;
+          };
+          el.append(F.wrap, d.wrap, th.wrap, t.wrap, go, out);
+        }
+      },
+      {
+        key:'momentum', name:'Momentum & Impuls', hint:'p = m v; J = Δp = F Δt',
+        build(el){
+          const m = makeRow('Massa (m)','p_m','kg');
+          const v = makeRow('Kecepatan (v)','p_v','m/s');
+          const F = makeRow('Gaya rata-rata (F)','p_F','N');
+          const dt = makeRow('Durasi gaya (Δt)','p_dt','s');
+          const go = btn('Hitung p & J');
+          const out = outBox();
+          go.onclick = () => {
+            const _m=toNum(m.input.value), _v=toNum(v.input.value), _F=toNum(F.input.value), _dt=toNum(dt.input.value);
+            let txt='';
+            if (_m!==null && _v!==null) txt += `Momentum p ≈ <b>${fmt(_m*_v)}</b> <span class="unit">kg·m/s</span>`;
+            if (_F!==null && _dt!==null) txt += `${txt?'\n':''}Impuls J ≈ <b>${fmt(_F*_dt)}</b> <span class="unit">N·s</span>`;
+            out.innerHTML = txt || 'Isi m & v untuk p, atau F & Δt untuk J.';
+          };
+          el.append(m.wrap, v.wrap, F.wrap, dt.wrap, go, out);
+        }
+      },
+      {
+        key:'circular', name:'Gerak Melingkar', hint:'a_c = v²/r; F_c = m v²/r',
+        build(el){
+          const m = makeRow('Massa (m)','c_m','kg');
+          const v = makeRow('Kecepatan (v)','c_v','m/s');
+          const r = makeRow('Jari-jari (r)','c_r','m');
+          const go = btn('Hitung a_c & F_c');
+          const out = outBox();
+          go.onclick = ()=>{
+            const _m=toNum(m.input.value), _v=toNum(v.input.value), _r=toNum(r.input.value);
+            if (_v===null||_r===null){ out.textContent='Isi v dan r.'; return; }
+            const a = _v*_v/_r; let txt = `Percepatan sentripetal a_c ≈ <b>${fmt(a)}</b> <span class="unit">m/s²</span>`;
+            if (_m!==null) txt += `\nGaya sentripetal F_c ≈ <b>${fmt(_m*a)}</b> <span class="unit">N</span>`;
+            out.innerHTML = txt;
+          };
+          el.append(m.wrap, v.wrap, r.wrap, go, out);
+        }
+      },
+      {
+        key:'ohm', name:'Hukum Ohm & Daya', hint:'V=IR; P=VI=I²R=V²/R. Biarkan satu kosong.',
+        build(el){
+          const V = makeRow('Tegangan (V)','o_V','V');
+          const I = makeRow('Arus (I)','o_I','A');
+          const R = makeRow('Hambatan (R)','o_R','Ω');
+          const go = btn('Hitung variabel kosong + daya');
+          const out = outBox();
+          go.onclick = () =>{
+            let v=toNum(V.input.value), i=toNum(I.input.value), r=toNum(R.input.value);
+            const known = [v,i,r].filter(x=>x!==null).length;
+            if (known<2){ out.textContent='Isi minimal 2 variabel.'; return; }
+            if (v===null) { v = i*r; V.input.value = v; }
+            else if (i===null) { i = v/r; I.input.value = i; }
+            else if (r===null) { r = v/i; R.input.value = r; }
+            const P = v*i; out.innerHTML = `Daya P ≈ <b>${fmt(P)}</b> <span class="unit">W</span>`;
+          };
+          el.append(V.wrap, I.wrap, R.wrap, go, out);
+        }
+      },
+      {
+        key:'res', name:'Resistor Seri/Paralel', hint:'R_seri = ΣR; 1/R_paralel = Σ(1/R)',
+        build(el){
+          const r1 = makeRow('R1','rs1','Ω');
+          const r2 = makeRow('R2','rs2','Ω');
+          const r3 = makeRow('R3 (opsional)','rs3','Ω');
+          const go = btn('Hitung R_ekivalen');
+          const out = outBox();
+          go.onclick = ()=>{
+            const vals=[toNum(r1.input.value), toNum(r2.input.value), toNum(r3.input.value)].filter(x=>x!==null);
+            if (vals.length<2){ out.textContent='Isi minimal 2 resistor.'; return; }
+            const seri = vals.reduce((a,b)=>a+b,0);
+            const paralel = 1 / vals.reduce((a,b)=> a + 1/b, 0);
+            out.innerHTML = `R_seri ≈ <b>${fmt(seri)}</b> Ω\nR_paralel ≈ <b>${fmt(paralel)}</b> Ω`;
+          };
+          el.append(r1.wrap, r2.wrap, r3.wrap, go, out);
+        }
+      },
+      {
+        key:'ideal', name:'Hukum Gas Ideal', hint:'PV = nRT',
+        build(el){
+          const P = makeRow('Tekanan (P)','ig_P','Pa');
+          const V = makeRow('Volume (V)','ig_V','m³');
+          const n = makeRow('Jumlah zat (n)','ig_n','mol');
+          const T = makeRow('Suhu mutlak (T)','ig_T','K');
+          const go = btn('Hitung variabel kosong');
+          const out = outBox();
+          go.onclick = ()=>{
+            let p=toNum(P.input.value), v=toNum(V.input.value), _n=toNum(n.input.value), t=toNum(T.input.value);
+            const known=[p,v,_n,t].filter(x=>x!==null).length;
+            if (known<3){ out.textContent='Isi minimal 3 variabel.'; return; }
+            if (p===null) { p = _n*CONST.R*t/v; P.input.value=p; }
+            else if (v===null) { v = _n*CONST.R*t/p; V.input.value=v; }
+            else if (_n===null) { _n = p*v/(CONST.R*t); n.input.value=_n; }
+            else if (t===null) { t = p*v/(CONST.R*_n); T.input.value=t; }
+            out.textContent='Selesai. Variabel kosong diisi otomatis.';
+          };
+          el.append(P.wrap, V.wrap, n.wrap, T.wrap, go, out);
+        }
+      },
+      {
+        key:'coulomb', name:'Hukum Coulomb', hint:'F = k |q1 q2| / r² (arah sepanjang garis hubung muatan)',
+        build(el){
+          const q1 = makeRow('Muatan q1','q1','C');
+          const q2 = makeRow('Muatan q2','q2','C');
+          const r = makeRow('Jarak (r)','c_r2','m');
+          const go = btn('Hitung gaya listrik');
+          const out = outBox();
+          go.onclick = ()=>{
+            const _q1=toNum(q1.input.value), _q2=toNum(q2.input.value), _r=toNum(r.input.value);
+            if (_q1===null||_q2===null||_r===null || _r===0){ out.textContent='Isi q1, q2, r (r≠0).'; return; }
+            const F = CONST.k * Math.abs(_q1*_q2) / (_r*_r);
+            out.innerHTML = `|F| ≈ <b>${fmt(F)}</b> <span class="unit">N</span>`;
+          };
+          el.append(q1.wrap, q2.wrap, r.wrap, go, out);
+        }
+      },
+      {
+        key:'snell', name:'Hukum Snell', hint:'n₁ sinθ₁ = n₂ sinθ₂; sudut terhadap normal',
+        build(el){
+          const n1 = makeRow('Indeks bias n₁','s_n1','—');
+          const n2 = makeRow('Indeks bias n₂','s_n2','—');
+          const th1 = makeRow('Sudut datang θ₁','s_t1','°');
+          const go = btn('Hitung θ₂ dan θ kritis (jika ada)');
+          const out = outBox();
+          go.onclick = ()=>{
+            const _n1=toNum(n1.input.value), _n2=toNum(n2.input.value), _th1=toNum(th1.input.value);
+            if ([_n1,_n2,_th1].some(x=>x===null)){ out.textContent='Isi n₁, n₂, θ₁.'; return; }
+            const sin2 = _n1*Math.sin(deg2rad(_th1))/_n2;
+            if (Math.abs(sin2) > 1){
+              out.innerHTML = 'Pembiasan tidak terjadi (Total internal reflection).';
+            } else {
+              const th2 = Math.asin(sin2)*180/Math.PI;
+              out.innerHTML = `θ₂ ≈ <b>${fmt(th2)}</b> <span class="unit">°</span>`;
+            }
+            if (_n1>_n2){
+              const th_c = Math.asin(_n2/_n1)*180/Math.PI;
+              out.innerHTML += `\nθ_kritis ≈ <b>${fmt(th_c)}</b> <span class="unit">°</span>`;
+            }
+          };
+          el.append(n1.wrap, n2.wrap, th1.wrap, go, out);
+        }
+      }
+    ];
+
+    // ====== UI Tabs + Kartu ======
+    const tabsEl = document.getElementById('tabs');
+    const cardsEl = document.getElementById('cards');
+
+    function renderTabs(){
+      tabsEl.innerHTML = '';
+      CALCS.forEach((c,i)=>{
+        const t = document.createElement('button'); t.className = 'tab' + (i<2?' active':''); t.textContent = c.name; t.onclick = ()=>scrollToCard(c.key);
+        t.dataset.key = c.key; tabsEl.appendChild(t);
+      });
+    }
+
+    function renderCards(){
+      cardsEl.innerHTML='';
+      CALCS.forEach((c)=>{
+        const cd = card(c.name, c.hint); cd.id = 'card-'+c.key; c.build(cd); cardsEl.appendChild(cd);
+      });
+    }
+
+    function scrollToCard(key){
+      document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+      const cur = [...document.querySelectorAll('.tab')].find(b=>b.dataset.key===key); if(cur) cur.classList.add('active');
+      const el = document.getElementById('card-'+key); if (!el) return; el.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+
+    renderTabs();
+    renderCards();
+  </script>
+</body>
+</html>
